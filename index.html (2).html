@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Diet Genius - Tu plan personalizado</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      background: rgba(255,255,255,0.95);
+      color: #333;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 600px;
+      padding: 40px 30px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+    h1 {
+      color: #00d4aa;
+      margin-bottom: 10px;
+      font-size: 2.8rem;
+    }
+    p.subtitle {
+      color: #555;
+      margin-bottom: 30px;
+      font-size: 1.1rem;
+    }
+    .step { display: none; }
+    .step.active { display: block; animation: fadeIn 0.6s; }
+    @keyframes fadeIn { from {opacity:0; transform: translateY(20px);} to {opacity:1; transform: translateY(0);} }
+    
+    button {
+      background: #00d4aa;
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 50px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      margin: 10px;
+      transition: 0.3s;
+    }
+    button:hover { background: #00b894; transform: scale(1.05); }
+    button.lang { background: #2a5298; }
+    button.lang:hover { background: #1e3c72; }
+    
+    input, select {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 15px;
+      margin: 20px 0;
+    }
+    .result {
+      background: #e8fff9;
+      color: #005a4a;
+      padding: 25px;
+      border-radius: 15px;
+      margin-top: 20px;
+      text-align: left;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Diet Genius</h1>
+    <p class="subtitle">Tu plan de entrenamiento y nutrición 100% personalizado</p>
+
+    <!-- Paso 1: Idioma y medidas -->
+    <div id="step1" class="step active">
+      <h2>🌍 Elige tu idioma y sistema de medidas</h2>
+      <div class="options">
+        <button class="lang" onclick="setLang('es', 'metric')">Español + Métrico (kg/cm)</button>
+        <button class="lang" onclick="setLang('es', 'imperial')">Español + Imperial (lb/ft)</button>
+        <button class="lang" onclick="setLang('en', 'metric')">English + Metric</button>
+        <button class="lang" onclick="setLang('en', 'imperial')">English + Imperial</button>
+      </div>
+    </div>
+
+    <!-- Paso 2: Datos básicos -->
+    <div id="step2" class="step">
+      <h2 id="titleDatos">Datos personales</h2>
+      <input type="number" id="edad" placeholder="Edad" required />
+      <select id="genero">
+        <option value="">Género</option>
+        <option value="hombre">Hombre</option>
+        <option value="mujer">Mujer</option>
+        <option value="otro">Otro / Prefiero no decir</option>
+      </select>
+      <input type="number" step="0.1" id="peso" placeholder="Peso" required />
+      <input type="number" step="0.1" id="altura" placeholder="Altura" required />
+      <button onclick="nextStep(3)">Siguiente ➜</button>
+    </div>
+
+    <!-- Paso 3: Meta y tiempo -->
+    <div id="step3" class="step">
+      <h2>🎯 ¿Cuál es tu objetivo principal?</h2>
+      <div class="options">
+        <button onclick="setGoal('perder')">Perder grasa</button>
+        <button onclick="setGoal('mantener')">Mantenerme</button>
+        <button onclick="setGoal('musculo')">Ganar músculo / hipertrofia</button>
+        <button onclick="setGoal('contacto')">Deporte de contacto (MMA, boxeo, etc.)</button>
+      </div>
+      <br><br>
+      <h2>⏰ ¿Cuántos días a la semana puedes entrenar?</h2>
+      <div class="options">
+        <button onclick="setDays(3)">3 días</button>
+        <button onclick="setDays(4)">4 días</button>
+        <button onclick="setDays(5)">5 días</button>
+        <button onclick="setDays(6)">6 días</button>
+      </div>
+      <button onclick="nextStep(4)">Siguiente ➜</button>
+    </div>
+
+    <!-- Paso 4: Alimentos disponibles -->
+    <div id="step4" class="step">
+      <h2>🍳 Alimentos que sueles tener o prefieres (puedes elegir varios)</h2>
+      <textarea id="alimentos" rows="5" placeholder="Ejemplo: pollo, arroz, huevos, avena, brócoli, aguacate, atún, quinoa, frutas..."></textarea>
+      <button onclick="generatePlan()">¡Generar mi plan personalizado! 🚀</button>
+    </div>
+
+    <!-- Resultado -->
+    <div id="result" class="result" style="display:none;"></div>
+  </div>
+
+  <script>
+    let lang = 'es';
+    let unit = 'metric';
+    let datos = {};
+    
+    function setLang(l, u) {
+      lang = l;
+      unit = u;
+      document.getElementById('step1').classList.remove('active');
+      document.getElementById('step2').classList.add('active');
+      
+      // Cambiar textos según idioma
+      if (lang === 'en') {
+        document.querySelector('h1').innerText = 'Diet Genius';
+        document.querySelector('.subtitle').innerText = 'Your 100% personalized training and nutrition plan';
+        document.getElementById('titleDatos').innerText = 'Personal information';
+        document.getElementById('edad').placeholder = 'Age';
+        // ... puedes añadir más traducciones si quieres
+      }
+      // Ajustar placeholders de peso y altura
+      if (unit === 'imperial') {
+        document.getElementById('peso').placeholder = 'Weight (lb)';
+        document.getElementById('altura').placeholder = 'Height (inches)';
+      } else {
+        document.getElementById('peso').placeholder = 'Peso (kg)';
+        document.getElementById('altura').placeholder = 'Altura (cm)';
+      }
+    }
+
+    function nextStep(n) {
+      document.querySelector('.step.active').classList.remove('active');
+      document.getElementById('step'+n).classList.add('active');
+      
+      // Guardar datos básicos
+      if (n === 3) {
+        datos.edad = document.getElementById('edad').value;
+        datos.genero = document.getElementById('genero').value;
+        datos.peso = parseFloat(document.getElementById('peso').value);
+        datos.altura = parseFloat(document.getElementById('altura').value);
+      }
+    }
+
+    function setGoal(g) {
+      datos.meta = g;
+      document.querySelectorAll('#step3 button')[Array.from(document.querySelectorAll('#step3 button')).findIndex(b => b.onclick.toString().includes(g))].style.background = '#00d4aa';
+    }
+
+    function setDays(d) {
+      datos.dias = d;
+    }
+
+    function generatePlan() {
+      datos.alimentos = document.getElementById('alimentos').value.toLowerCase();
+      
+      let plan = `<h2>¡Tu plan Diet Genius está listo! 💪</h2>`;
+      
+      // Calcular TMB aproximado (fórmula Mifflin-St Jeor)
+      let tmb;
+      if (datos.genero === 'hombre') {
+        tmb = 10 * datos.peso + 6.25 * datos.altura - 5 * datos.edad + 5;
+      } else {
+        tmb = 10 * datos.peso + 6.25 * datos.altura - 5 * datos.edad - 161;
+      }
+      let calorias;
+      if (datos.meta === 'perder') calorias = Math.round(tmb * 1.45 - 500);
+      else if (datos.meta === 'musculo') calorias = Math.round(tmb * 1.55 + 400);
+      else calorias = Math.round(tmb * 1.55);
+
+      plan += `<p><strong>Calorías diarias recomendadas:</strong> ${calorias} kcal</p>`;
+      plan += `<p><strong>Entrenamientos por semana:</strong> ${datos.dias} días</p>`;
+      
+      // Plan de entrenamiento sencillo según objetivo
+      if (datos.meta.includes('contacto')) {
+        plan += `<h3>Entrenamiento orientado a deporte de contacto</h3>
+        <ul>
+          <li>3-4 días fuerza + potencia (sentadillas, peso muerto, press, dominadas)</li>
+          <li>2 días técnica específica + HIIT o sparring</li>
+          <li>1-2 días movilidad y recuperación activa</li>
+        </ul>`;
+      } else if (datos.meta === 'musculo') {
+        plan += `<h3>Entrenamiento hipertrofia (Push/Pull/Legs)</h3><p>Reps 8-12, 4 series</p>`;
+      } else if (datos.meta === 'perder') {
+        plan += `<h3>Entrenamiento full-body + cardio HIIT</h3><p>Quema máxima de grasa</p>`;
+      }
+
+      // Recetas rápidas basadas en alimentos que tiene
+      plan += `<h3>Ejemplos de comidas con tus alimentos</h3>`;
+      const alimentos = datos.alimentos.split(',').map(a => a.trim());
+      if (alimentos.some(a => a.includes('pollo') || a.includes('huevos'))) {
+        plan += `<p>Desayuno: Tortilla de huevos con espinacas + avena con fruta</p>`;
+        plan += `<p>Comida: Pollo a la plancha + arroz + brócoli al vapor</p>`;
+      }
+      if (alimentos.some(a => a.includes('atún'))) {
+        plan += `<p>Cena ligera: Ensalada de atún con aguacate y tomate</p>`;
+      }
+      // ... se pueden añadir muchas más combinaciones
+
+      document.getElementById('result').innerHTML = plan;
+      document.getElementById('result').style.display = 'block';
+      document.getElementById('step4').style.display = 'none';
+      window.scrollTo(0,0);
+    }
+  </script>
+</body>
+</html>
